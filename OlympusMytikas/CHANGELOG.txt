@@ -4,7 +4,7 @@ New: rank dragons. Guildmates wear their rank's dragon round portraits, on namep
 
 New: the guild invite is back. Right-click a player, "Invite to <guild>", and the /ginvite command is shown ready to copy. /om invite <name> does the same.
 
-New: install check (Leadership tab, guild master and Valar only). Run it to see which online guildmates have not answered - no addon, addon off, or not updated yet - plus ready-made guild messages to post, and a top recruiters list read from the guild log (counts reset each month).
+New: install check (Leadership tab, guild master and Valar only). Run it to see which online guildmates have not answered - no addon, addon off, or not updated yet - plus ready-made guild messages to post, and a top recruiters list read from the guild log showing joined of invited as a percentage (counts reset each month).
 
 New: live locations. /mytikas track on shares your position with guildmates who have the addon - pins on the world map and minimap so nearby friends can be called for help. Off by default; pins expire after 90 seconds.
 

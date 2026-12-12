@@ -865,12 +865,16 @@ local function RecruitDB()
 	end
 	if type(r.seen) ~= "table" then r.seen = {} end
 	if type(r.credits) ~= "table" then r.credits = {} end
+	if type(r.stats) ~= "table" then r.stats = { seen = {}, people = {} } end
+	if type(r.stats.seen) ~= "table" then r.stats.seen = {} end
+	if type(r.stats.people) ~= "table" then r.stats.people = {} end
 	-- counts are per month: a new month starts the leaderboard from zero
 	local mk = MonthKey()
 	if r.monthKey ~= mk then
 		r.monthKey = mk
 		r.credits = {}
 		r.seen = {}
+		r.stats = { seen = {}, people = {} }
 	end
 	return r
 end
@@ -899,13 +903,54 @@ local function CreditInvite(name, byName, broadcast)
 	return true
 end
 
+-- Invites-sent vs joined, per inviter, banked from the same guild-log
+-- scans that feed the credits (monthly, like them). Leadership tab only.
+-- Events are deduped by kind|inviter|member|hour so re-reading the log
+-- never double-counts; sent/joined dedupe per member per inviter.
+local function RecruitStats()
+	local db = RecruitDB()
+	if type(db.stats) ~= "table" then db.stats = { seen = {}, people = {} } end
+	if type(db.stats.seen) ~= "table" then db.stats.seen = {} end
+	if type(db.stats.people) ~= "table" then db.stats.people = {} end
+	return db.stats
+end
+
+local function StatSeen(key)
+	local st = RecruitStats()
+	if st.seen[key] then return false end
+	st.seen[key] = true
+	return true
+end
+
+local function StatPerson(byDisplay)
+	local k = SweepKey(byDisplay) or tostring(byDisplay or ""):lower()
+	local st = RecruitStats()
+	local p = st.people[k]
+	if type(p) ~= "table" then
+		p = { by = byDisplay, sent = 0, joined = 0, sentTo = {}, joinedTo = {} }
+		st.people[k] = p
+		-- seed invites already credited before the tracker existed, so
+		-- counts like 103 carry over instead of restarting from zero
+		for memberKey, recruiter in pairs(RecruitDB().credits) do
+			if SweepKey(recruiter) == k and not p.sentTo[memberKey] then
+				p.sentTo[memberKey] = true
+				p.sent = p.sent + 1
+			end
+		end
+	end
+	if type(p.sentTo) ~= "table" then p.sentTo = {} end
+	if type(p.joinedTo) ~= "table" then p.joinedTo = {} end
+	p.by = byDisplay
+	return p
+end
+
 local lastLogRead = -9999
 local recruitTicker = false
 local function ReadGuildLog()
 	if not IsOfficer() then return false end
 	if type(QueryGuildEventLog) ~= "function" or type(GetNumGuildEvents) ~= "function" or type(GetGuildEventInfo) ~= "function" then return false end
 	local now = VerNow()
-	if now - lastLogRead < 120 then return true end
+	if now - lastLogRead < 25 then return true end
 	lastLogRead = now
 	pcall(QueryGuildEventLog)
 	return true
@@ -935,12 +980,39 @@ local function OnGuildLogUpdate()
 	else
 		for i = #events, 1, -1 do ordered[#ordered + 1] = events[i] end
 	end
+	local lastInviter = {}
 	for _, e in ipairs(ordered) do
 		if e.kind == "invite" and type(e.p2) == "string" and type(e.p1) == "string" then
 			-- the log's invite line itself: p1 invited p2. Credited on the
 			-- invite (not the later join), deduped by member in
 			-- RecordCredit so re-reading the log never double-counts
-			CreditInvite(e.p2, e.p1:gsub("%-.*$", ""), true)
+			local by = e.p1:gsub("%-.*$", "")
+			local mkey = SweepKey(e.p2)
+			if mkey then
+				lastInviter[mkey] = by
+				if StatSeen("i|" .. by:lower() .. "|" .. mkey .. "|" .. tostring(e.hour)) then
+					local p = StatPerson(by)
+					if not p.sentTo[mkey] then
+						p.sentTo[mkey] = true
+						p.sent = p.sent + 1
+					end
+				end
+			end
+			CreditInvite(e.p2, by, true)
+		elseif e.kind == "join" and type(e.p1) == "string" and e.p1 ~= "" then
+			-- a join counts for whoever invited that member most recently
+			-- before it in the log; deduped per inviter+member all month
+			local mkey = SweepKey(e.p1)
+			local by = mkey and lastInviter[mkey] or nil
+			if by and mkey then
+				if StatSeen("j|" .. by:lower() .. "|" .. mkey .. "|" .. tostring(e.hour)) then
+					local p = StatPerson(by)
+					if not p.joinedTo[mkey] then
+						p.joinedTo[mkey] = true
+						p.joined = p.joined + 1
+					end
+				end
+			end
 		end
 	end
 	if officersRefresh then pcall(officersRefresh) end
@@ -1271,6 +1343,7 @@ OlympusMytikasVersion = {
 	readLog = ReadGuildLog,
 	onLogUpdate = OnGuildLogUpdate,
 	credits = function() return RecruitDB().credits end,
+	recruitStats = function() return RecruitDB().stats end,
 }
 
 -- ---- the officers' page (guild master and Valar only) -----------------------
@@ -1349,17 +1422,30 @@ OM.RegisterPage("officers", function(p)
 	local recPostBtn = OM.Button(p, "Post recruiters", 118, 24, "ghost")
 	recPostBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 418, -252)
 	recPostBtn:SetScript("OnClick", function()
+		local rdb = RecruitDB()
 		local counts, board = {}, {}
-		for _, by in pairs(RecruitDB().credits) do counts[by] = (counts[by] or 0) + 1 end
+		for _, by in pairs(rdb.credits) do counts[by] = (counts[by] or 0) + 1 end
 		for by, n in pairs(counts) do board[#board + 1] = { name = by, n = n } end
 		table.sort(board, function(a, b)
 			if a.n ~= b.n then return a.n > b.n end
 			return tostring(a.name) < tostring(b.name)
 		end)
 		if #board == 0 then return end
+		local stats = type(rdb.stats) == "table" and type(rdb.stats.people) == "table"
+			and rdb.stats.people or {}
 		local msg, parts = "Top recruiters this month: ", {}
 		for i = 1, math.min(#board, 5) do
-			local s = string.format("%s (%d invited)", tostring(board[i].name), board[i].n)
+			local e = board[i]
+			local p = stats[SweepKey(e.name) or ""]
+			local s
+			if type(p) == "table" and (p.sent or 0) > 0 then
+				local invCount = math.max(e.n, p.sent)
+				local pct = math.min(100, math.floor((p.joined or 0) * 100 / invCount + 0.5))
+				s = string.format("%s (%d invited - %d joined (%d%%))",
+					tostring(e.name), invCount, p.joined or 0, pct)
+			else
+				s = string.format("%s (%d invited)", tostring(e.name), e.n)
+			end
 			if #msg + #s + 3 > 255 then break end
 			parts[#parts + 1] = s
 		end
@@ -1411,12 +1497,35 @@ OM.RegisterPage("officers", function(p)
 		rows = {}
 		for _, r in ipairs(recRows) do r:Hide() r:SetParent(nil) end
 		recRows = {}
-		local credits = RecruitDB().credits
-		local counts, board = {}, {}
+		local rdb = RecruitDB()
+		local credits = rdb.credits
+		local stats = type(rdb.stats) == "table" and type(rdb.stats.people) == "table"
+			and rdb.stats.people or {}
+		local counts, board, seenName = {}, {}, {}
 		for _, by in pairs(credits) do counts[by] = (counts[by] or 0) + 1 end
-		for by, n in pairs(counts) do board[#board + 1] = { name = by, n = n } end
+		for by, n in pairs(counts) do
+			board[#board + 1] = { name = by, n = n, sent = 0, joined = 0 }
+			seenName[by] = true
+		end
+		for _, p in pairs(stats) do
+			if type(p) == "table" and p.by and not seenName[p.by] then
+				board[#board + 1] = { name = p.by, n = counts[p.by] or 0,
+					sent = p.sent or 0, joined = p.joined or 0 }
+				seenName[p.by] = true
+			end
+		end
+		for _, e in ipairs(board) do
+			local p = stats[SweepKey(e.name) or ""]
+			if type(p) == "table" then
+				e.sent = p.sent or 0
+				e.joined = p.joined or 0
+				if p.by then e.name = p.by end
+			end
+		end
 		table.sort(board, function(a, b)
 			if a.n ~= b.n then return a.n > b.n end
+			if a.joined ~= b.joined then return a.joined > b.joined end
+			if a.sent ~= b.sent then return a.sent > b.sent end
 			return tostring(a.name) < tostring(b.name)
 		end)
 		local recY = 0
@@ -1431,7 +1540,15 @@ OM.RegisterPage("officers", function(p)
 			addRecRow("none credited yet - run a check to read the guild log", sub)
 		else
 			for i = 1, math.min(#board, 10) do
-				addRecRow(string.format("%s - %d invited", tostring(board[i].name), board[i].n), ink)
+				local e = board[i]
+				if e.sent and e.sent > 0 then
+					local invCount = math.max(e.n, e.sent)
+					local pct = math.min(100, math.floor((e.joined or 0) * 100 / invCount + 0.5))
+					addRecRow(string.format("%s - %d invited - %d joined (%d%%)",
+						tostring(e.name), invCount, e.joined or 0, pct), ink)
+				else
+					addRecRow(string.format("%s - %d invited", tostring(e.name), e.n), ink)
+				end
 			end
 		end
 		if recChild and recChild.SetHeight then pcall(recChild.SetHeight, recChild, math.max(92, recY + 8)) end
@@ -1554,7 +1671,7 @@ parityFrame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 			recruitTicker = true
 			-- the log only reaches back ~2 days: keep reading it while an
 			-- officer is online so no invite ages out uncredited
-			pcall(C_Timer.NewTicker, 300, function() pcall(ReadGuildLog) end)
+			pcall(C_Timer.NewTicker, 30, function() pcall(ReadGuildLog) end)
 		end
 		if not trackTicker and type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
 			trackTicker = true

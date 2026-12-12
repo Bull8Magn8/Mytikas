@@ -104,6 +104,7 @@ NOTES
   Only guild master and Valar ever see that tab.
   /mytikas officers opens it. The same tab also credits who invited
   new members, read from the guild log; counts reset each month.
+  Top recruiters shows joined of invited as a percentage.
 - Live locations: /mytikas track on shares your position with guildmates
   who have the addon (pins on the world map and minimap, expires after
   90 seconds). Off by default.
