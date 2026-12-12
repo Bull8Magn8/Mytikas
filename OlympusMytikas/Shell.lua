@@ -625,7 +625,7 @@ local function MyVersion()
 	if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
 		v = GetAddOnMetadata("OlympusMytikas", "Version")
 	end
-	if type(v) ~= "string" or v == "" then v = "2.0.1" end
+	if type(v) ~= "string" or v == "" then v = "2.1.0" end
 	return v
 end
 

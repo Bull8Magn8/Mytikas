@@ -1,4 +1,4 @@
-Olympus Mytikas 2.0.1 for WoW Forever 1.60.1
+Olympus Mytikas 2.1.0 for WoW Forever 1.60.1
 
 New: rank dragons. Guildmates wear their rank's dragon round portraits, on nameplates and before their name in guild chat: gold Eru Iluvatar, silver Valar, bronze Maiar, red Eonwe. Chode wears none. /mytikas dragons on|off.
 
