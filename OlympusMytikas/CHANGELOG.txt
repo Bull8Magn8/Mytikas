@@ -8,6 +8,12 @@ New: install check (Leadership tab, guild master and Valar only). Run it to see 
 
 New: live locations. /mytikas track on shares your position with guildmates who have the addon - pins on the world map and minimap so nearby friends can be called for help. Off by default; pins expire after 90 seconds.
 
+New: dark mode. The Dark mode button on Start here (or /mytikas dark on|off) switches the whole window between light and dark instantly, no reload needed. Light stays the default.
+
+New: the Dickheads tab (the Big Book of Dickheads). A guild-synced record of outsiders the guild will not group with: levels 1-5, margin notes, right-click report, /bog commands. Tearing out a page (forgive) is final.
+
+Change: the Hunter Board now shows one winner each month - the hunter with the most kills takes the whole pool, with kill counts and the pool total in the title.
+
 Text and fixes. Sharper, roomier text throughout (larger small text, extra line spacing, readable hint grey), Selawik now loads properly instead of falling back to a system face, the board's STATE header lines up with its column and the bottom buttons sit in two neat rows. Rank name accents always match (Eonwe in any spelling), portrait tiers survive secret guild data by using the roster, and chat dragons work under ElvUI too.
 
 Install.

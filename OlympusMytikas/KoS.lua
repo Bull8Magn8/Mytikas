@@ -5165,16 +5165,16 @@ OM.RegisterPage("kos", function(pf)
     ui.hunterRows = {}
     for i = 1, 10 do
         local row = CreateFrame("Frame", nil, hunterCard)
-        row:SetSize(492, 16)
-        row:SetPoint("TOPLEFT", hunterCard, "TOPLEFT", 10, -(30 + (i - 1) * 16))
+        row:SetSize(492, 20)
+        row:SetPoint("TOPLEFT", hunterCard, "TOPLEFT", 10, -(38 + (i - 1) * 22))
         row.rank = OM.Label(row, 11, "", 1, 1, 1)
         row.rank:SetPoint("LEFT", row, "LEFT", 4, 0) row.rank:SetWidth(40) row.rank:SetJustifyH("LEFT")
         row.who = OM.Label(row, 11, "", 1, 1, 1)
-        row.who:SetPoint("LEFT", row, "LEFT", 50, 0) row.who:SetWidth(150) row.who:SetJustifyH("LEFT")
+        row.who:SetPoint("LEFT", row, "LEFT", 50, 0) row.who:SetWidth(140) row.who:SetJustifyH("LEFT")
         row.count = OM.Label(row, 11, "", 1, 1, 1)
-        row.count:SetPoint("LEFT", row, "LEFT", 210, 0) row.count:SetWidth(120) row.count:SetJustifyH("LEFT")
+        row.count:SetPoint("LEFT", row, "LEFT", 196, 0) row.count:SetWidth(150) row.count:SetJustifyH("LEFT")
         row.credit = OM.Label(row, 11, "", 1, 1, 1)
-        row.credit:SetPoint("LEFT", row, "LEFT", 340, 0) row.credit:SetWidth(110) row.credit:SetJustifyH("LEFT")
+        row.credit:SetPoint("LEFT", row, "LEFT", 356, 0) row.credit:SetWidth(126) row.credit:SetJustifyH("LEFT")
         ui.hunterRows[i] = row
     end
 
@@ -5459,41 +5459,59 @@ OM.RegisterPage("kos", function(pf)
     end
 
     ui.refreshHunters = function()
+        -- ONE winner each month: the hunter with the most kills takes the
+        -- whole pool. Standings come from BoardRanks - the same ranking the
+        -- month-end award uses (most kills, earliest to reach the score,
+        -- then name) - aggregated per hunter, not one row per claim.
         local board = Store().board
-        ui.hunterTitle:SetText("Monthly prize pool - " .. (board.month or ""))
+        local ranks = {}
+        if type(Board) == "table" and type(Board.BoardRanks) == "function" then
+            local ok, res = pcall(Board.BoardRanks, board.month)
+            if ok and type(res) == "table" then ranks = res end
+        end
         local pool = 0
-        for _, e in pairs(Store().entries) do
-            if (tonumber(e.funded) or 0) > 0 and not e.paid and not e.refunded then
-                pool = pool + math.floor((tonumber(e.funded) or 0) * 0.70 + 0.5)
-            end
+        if type(Board) == "table" and type(Board.FundForMonth) == "function" then
+            local ok2, v2 = pcall(Board.FundForMonth, board.month)
+            if ok2 then pool = math.floor(tonumber(v2) or 0) end
         end
-        local list = {}
-        for _, e in pairs(Store().entries) do
-            for i2 = 1, #(e.claims or {}) do
-                list[#list + 1] = { who = e.claims[i2], amount = math.floor((tonumber(e.funded) or 0) * 0.70 + 0.5) }
+        ui.hunterTitle:SetText("Monthly prize pool - " .. (board.month or "")
+            .. (pool > 0 and (" - " .. Money(pool)) or ""))
+        if #ranks == 0 then
+            -- nothing killed yet: show the pool building up from live bounties
+            local livePool = 0
+            for _, e in pairs(Store().entries) do
+                if (tonumber(e.funded) or 0) > 0 and not e.paid and not e.refunded then
+                    livePool = livePool + PayoutOf(tonumber(e.funded) or 0)
+                end
             end
+            for i = 1, 10 do
+                local row = ui.hunterRows[i]
+                if i == 1 then
+                    row.rank:SetText("") row.who:SetText("the pool waits for the first kill")
+                    row.count:SetText(livePool > 0 and Money(livePool) or "") row.credit:SetText("")
+                    row.who:SetTextColor(ink[1], ink[2], ink[3])
+                    row.count:SetTextColor(ink[1], ink[2], ink[3])
+                    row.rank:SetTextColor(sub[1], sub[2], sub[3])
+                    row.credit:SetTextColor(ink[1], ink[2], ink[3])
+                else
+                    row.rank:SetText("") row.who:SetText("") row.count:SetText("") row.credit:SetText("")
+                end
+            end
+            return
         end
-        table.sort(list, function(a2, b2)
-            if a2.amount ~= b2.amount then return a2.amount > b2.amount end
-            return (a2.who or "") < (b2.who or "")
-        end)
         for i = 1, 10 do
             local row = ui.hunterRows[i]
-            local r = list[i]
-            if i == 1 and not r and pool > 0 then
-                row.rank:SetText("") row.who:SetText("the pool waits for the first kill")
-                row.count:SetText(Money(pool)) row.credit:SetText("")
-                row.who:SetTextColor(ink[1], ink[2], ink[3])
-                row.count:SetTextColor(ink[1], ink[2], ink[3])
-            elseif r then
-                row.rank:SetText(i == 1 and "1st" or tostring(i))
+            local r = ranks[i]
+            if r then
+                local winner = (i == 1)
+                row.rank:SetText(winner and "1st" or tostring(i))
                 row.who:SetText(r.who)
-                row.count:SetText(#list == 1 and "the only hunter" or "")
-                row.credit:SetText(Money(r.amount))
+                row.count:SetText(r.count .. (r.count == 1 and " kill" or " kills") .. (winner and " - winner" or ""))
+                row.credit:SetText(Money(PayoutOf(r.amount or 0)))
                 row.who:SetTextColor(ink[1], ink[2], ink[3])
                 row.credit:SetTextColor(ink[1], ink[2], ink[3])
-                row.rank:SetTextColor(sub[1], sub[2], sub[3])
-                row.count:SetTextColor(sub[1], sub[2], sub[3])
+                row.rank:SetTextColor(winner and ink[1] or sub[1], winner and ink[2] or sub[2], winner and ink[3] or sub[3])
+                row.count:SetTextColor(winner and ink[1] or sub[1], winner and ink[2] or sub[2], winner and ink[3] or sub[3])
             else
                 row.rank:SetText("") row.who:SetText("") row.count:SetText("") row.credit:SetText("")
             end

@@ -14,11 +14,12 @@ local officersRefresh
 -- Order, left to right: Start here, Recruit, Kill on Sight - and the KoS
 -- pill sits at the end of the bar as a button, not a fourth tab.
 -- Fixed slots so the third tab can never run into the KoS pill:
---   Start here 24-134 · Recruit 150-240 · Kill on Sight 256-386 · pill 406-536
+--   Start here 24-120 · Recruit 126-200 · Kill on Sight 206-324 · Dickheads 330-422 · pill 432-536
 local TABS = {
-	{ key = "guide",   label = "Start here",     x = 24,  w = 110 },
-	{ key = "recruit", label = "Recruit",        x = 150, w = 90 },
-	{ key = "kos",     label = "Kill on Sight",  x = 256, w = 130 },
+	{ key = "guide",   label = "Start here",     x = 24,  w = 96 },
+	{ key = "recruit", label = "Recruit",        x = 126, w = 74 },
+	{ key = "kos",     label = "Kill on Sight",  x = 206, w = 118 },
+	{ key = "book",    label = "Dickheads",      x = 330, w = 92 },
 }
 
 local function KosEnabled()
@@ -88,11 +89,12 @@ local function BuildShell()
 		b:SetScript("OnClick", function() OM.Show(t.key) end)
 		OM.Tip(b, t.label, t.key == "guide" and "How the guild works, in plain words."
 			or t.key == "recruit" and "Choose an ad and post it to /1 General and /2 Trade."
+			or t.key == "book" and "The Big Book of Dickheads: outsiders the guild will not group with."
 			or "Enemies who killed guild members, and the bounties on them.")
 		tabButtons[t.key] = b
 	end
 
-	local pill = OM.Button(bar, KosEnabled() and "KoS ON" or "KoS OFF", 130, 28,
+	local pill = OM.Button(bar, KosEnabled() and "KoS ON" or "KoS OFF", 104, 28,
 		KosEnabled() and "pill-on" or "pill-off")
 	pill:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -24, -3)
 	pill:SetScript("OnClick", function() SetKosEnabled(not KosEnabled()) end)
@@ -187,7 +189,7 @@ end
 
 function OM.Show(key)
 	if key == "officers" and not IsOfficer() then key = "guide" end
-	if key ~= "guide" and key ~= "recruit" and key ~= "kos" and key ~= "officers" then
+	if key ~= "guide" and key ~= "recruit" and key ~= "kos" and key ~= "officers" and key ~= "book" then
 		key = "guide"
 	end
 	if key == "kos" and not KosEnabled() then key = "recruit" end
@@ -244,6 +246,7 @@ function OM.Show(key)
 		if key == "guide" then tabButtons.guide.tabLine:Show() else tabButtons.guide.tabLine:Hide() end
 		if key == "recruit" then tabButtons.recruit.tabLine:Show() else tabButtons.recruit.tabLine:Hide() end
 		if key == "kos" then tabButtons.kos.tabLine:Show() else tabButtons.kos.tabLine:Hide() end
+		if key == "book" then tabButtons.book.tabLine:Show() else tabButtons.book.tabLine:Hide() end
 		if tabButtons.officers then
 			if key == "officers" then tabButtons.officers.tabLine:Show() else tabButtons.officers.tabLine:Hide() end
 		end
@@ -313,7 +316,7 @@ OM.RegisterPage("guide", function(p)
 
 	-- one numbered card per section; every line = one button, name first
 	local function Section(top, num, heading, lines)
-		local rh = 26 + #lines * 14 + 8
+		local rh = 26 + #lines * 14 + 6
 		local card = OM.Card(p, 24, -top, -24, -(top + rh))
 		local sq = card:CreateTexture(nil, "BACKGROUND", nil, 2)
 		sq:SetColorTexture(OM.BADGE[1], OM.BADGE[2], OM.BADGE[3])
@@ -356,6 +359,7 @@ OM.RegisterPage("guide", function(p)
 		"Permanent KoS - standing kill orders; type a name, Add name",
 		"Post list to guild - posts the whole permanent list at once",
 		"Leadership - top-right button: who has and hasn't installed",
+		"Dickheads - the Big Book of outsiders; /bog add <name> <1-5> <reason>",
 	}) + 4
 	y = y + Section(y, 4, "THE BOTTOM BUTTONS - what they do", {
 		"Put up 1g - the selected enemy gets a live bounty",
@@ -1479,6 +1483,8 @@ do
 			OM.Show("kos")
 		elseif cmd == "guide" then
 			OM.Show("guide")
+		elseif cmd == "book" or cmd == "bog" or cmd == "dickheads" then
+			OM.Show("book")
 		elseif cmd == "officers" or cmd == "installcheck" then
 			if IsOfficer() then OM.Show("officers") else OM.Say("the Leadership tab is for the guild master and Valar only") end
 		elseif cmd == "track" then
