@@ -724,6 +724,7 @@ local function ElvDress(entry)
 		if not okS then return nil end
 		rig.dressed = true
 	end
+	rig.unit = entry.unit
 	-- ElvUI resizes frames on profile and scale changes: keep current
 	if rig.fw ~= w or rig.fh ~= h then
 		local okW2 = pcall(rig.tex.SetWidth, rig.tex, w + 30)
@@ -753,6 +754,16 @@ function RD.InstallElv()
 	return true
 end
 RD.InstallElv = RD.InstallElv
+
+-- Re-dress just one unit's ElvUI rig (target/focus changes do not fire a
+-- full refresh, so the target dragon would sit in its login state)
+RD.ElvRedress = function(unit)
+	for frame, rig in pairs(elvRigs) do
+		if rig.unit == unit then
+			pcall(ElvDress, { frame = frame, unit = unit })
+		end
+	end
+end
 
 -- ---------------------------------------------------------------- nameplates
 local function Scale()
@@ -1362,10 +1373,12 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 	end
 	if event == "PLAYER_TARGET_CHANGED" then
 		Refresh("target")
+		if RD.ElvRedress then pcall(RD.ElvRedress, "target") end
 		return
 	end
 	if event == "PLAYER_FOCUS_CHANGED" then
 		Refresh("focus")
+		if RD.ElvRedress then pcall(RD.ElvRedress, "focus") end
 		return
 	end
 	if event == "UNIT_PORTRAIT_UPDATE" then
