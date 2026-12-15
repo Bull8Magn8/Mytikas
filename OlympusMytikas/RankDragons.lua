@@ -713,10 +713,23 @@ local function ElvDress(entry)
 	if w < 20 or h < 10 or w > 800 or h > 400 then return nil end
 	local rig = elvRigs[f]
 	if not rig then
-		local okT, tex = pcall(f.CreateTexture, f, nil, "OVERLAY", nil, 7)
+		-- The dragon lives on its own holder frame parked well above the
+		-- ElvUI frame's other children: ElvUI's background and health bar
+		-- are child frames of their own, and a bare texture on the unit
+		-- frame lost to them (the head vanished behind the frame).
+		local okH, holder = pcall(CreateFrame, "Frame", nil, f)
+		if not okH or type(holder) ~= "table" then return nil end
+		local lvl = 0
+		if type(f.GetFrameLevel) == "function" then
+			local okL, vL = pcall(f.GetFrameLevel, f)
+			if okL and type(vL) == "number" then lvl = vL end
+		end
+		pcall(holder.SetFrameLevel, holder, lvl + 100)
+		pcall(holder.SetAllPoints, holder, f)
+		local okT, tex = pcall(holder.CreateTexture, holder, nil, "OVERLAY", nil, 7)
 		if not okT or type(tex) ~= "table" then return nil end
 		pcall(tex.SetDrawLayer, tex, "OVERLAY", 7)
-		rig = { tex = tex }
+		rig = { tex = tex, holder = holder }
 		elvRigs[f] = rig
 	end
 	if not rig.dressed then
