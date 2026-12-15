@@ -1891,14 +1891,23 @@ end
 -- Everything here lives on ns or inside the functions: this file is at Lua
 -- 5.1's 200-local cap.
 -- Our layer channel: LayerSwap runs its asks through a dedicated chat
--- channel ("layer"); ours is "OlympusLayer". The addon joins it for
--- every guildmate at login, asks go in there, and any member running
--- this mod who can invite answers.
-ns.LAYER_CHANNEL = "OlympusLayer"
-ns.LAYER_CHANNEL_NAME = "olympuslayer"
--- the channel is passworded so nobody can wander in by hand; the addon
--- knows the password and joins with it at login (one line to change)
-ns.LAYER_CHANNEL_PASSWORD = "OlympusLayer7741"
+-- channel ("layer"); ours is "OlympusLayer2" - a FRESH passwordless
+-- channel. The original OlympusLayer ended up with a password on the
+-- server while old clients remembered it without one, and the game's own
+-- auto-rejoin popped a password dialog at login no matter what the addon
+-- did. A new name starts clean: no stored entries anywhere, no password
+-- anywhere, no dialog possible. It is hidden from the chat tabs and the
+-- roster check is what keeps strangers from using it.
+ns.LAYER_CHANNEL = "OlympusLayer2"
+ns.LAYER_CHANNEL_NAME = "olympuslayer2"
+-- the OLD channel, left at login to erase the stale remembered entries
+ns.OLD_LAYER_CHANNEL = "OlympusLayer"
+ns.LayerChannelId = function()
+	if type(GetChannelName) ~= "function" then return nil end
+	local ok, id = pcall(GetChannelName, ns.LAYER_CHANNEL)
+	if ok and type(id) == "number" and id > 0 then return id end
+	return nil
+end
 -- The addon listens to the channel's events itself, so its traffic never
 -- needs to show in a chat tab: remove it from every frame's display and
 -- the channel stays out of the players' way completely.
@@ -1909,6 +1918,26 @@ ns.HideLayerChannel = function()
 	for i = 1, NUM_CHAT_WINDOWS do
 		local frame = rawget(_G, "ChatFrame" .. i)
 		if type(frame) == "table" then pcall(remove, frame, ns.LAYER_CHANNEL) end
+	end
+end
+-- Current slot of our channel and of General, as numbers (0 = General not
+-- seen yet, nil = our channel not joined).
+ns.LayerSlots = function()
+	local genId, mine = 0, nil
+	if type(GetChannelName) == "function" then
+		local okG, gen = pcall(GetChannelName, "General")
+		genId = okG and type(gen) == "number" and gen or 0
+		local okM, m = pcall(GetChannelName, ns.LAYER_CHANNEL)
+		mine = okM and type(m) == "number" and m > 0 and m or nil
+	end
+	return genId, mine
+end
+-- Release every temporary slot-holder the join machine parked.
+ns.ReleaseLayerHolds = function()
+	local leave = LeaveChannelByName
+	if type(leave) ~= "function" then return end
+	for i = 1, 20 do
+		pcall(leave, "OlympusHold" .. i)
 	end
 end
 ns.LayerChannelId = function()
@@ -1984,7 +2013,7 @@ ns.LayerJoinBeat = function()
 		if st.k > 12 then
 			-- Too many placeholders: accept the plain join (it lands behind
 			-- all the holds anyway) and clean up.
-			pcall(JoinPermanentChannel or JoinChannelByName, ns.LAYER_CHANNEL, ns.LAYER_CHANNEL_PASSWORD)
+			pcall(JoinPermanentChannel or JoinChannelByName, ns.LAYER_CHANNEL)
 			ns.LayerJoinState = nil
 			ns.ReleaseLayerHolds()
 			if ns.HideLayerChannel then pcall(ns.HideLayerChannel) end
@@ -2006,7 +2035,7 @@ ns.LayerJoinBeat = function()
 	end
 	if st.mode == "rejoin" then
 		if not mine then
-			pcall(JoinPermanentChannel or JoinChannelByName, ns.LAYER_CHANNEL, ns.LAYER_CHANNEL_PASSWORD)
+			pcall(JoinPermanentChannel or JoinChannelByName, ns.LAYER_CHANNEL)
 		end
 		-- Joined: the next beat's success check takes it (or another leave
 		-- if it somehow landed below General again).
@@ -2032,7 +2061,7 @@ ns.JoinLayerChannel = function()
 	end
 	-- No timers on this client: plain join as a fallback.
 	local join = JoinPermanentChannel or JoinChannelByName
-	if type(join) == "function" then pcall(join, ns.LAYER_CHANNEL, ns.LAYER_CHANNEL_PASSWORD) end
+	if type(join) == "function" then pcall(join, ns.LAYER_CHANNEL) end
 	return ns.LayerChannelId() ~= nil
 end
 
@@ -5362,15 +5391,13 @@ On("CHAT_MSG_CHANNEL", function(text, sender, _, channelName)
 	if not killer or not addressee then return end
 	if ns.HandleChannelAsk then pcall(ns.HandleChannelAsk, sender, Clean(killer, MAX_NAME), Clean(addressee, MAX_NAME)) end
 end)
--- every guildmate joins the passworded channel at login. The leave first
--- rewrites the client's remembered channel entry: clients whose layout
--- still remembers the channel from before the password existed auto-rejoin
--- without one at login and pop a password dialog - leaving and rejoining
--- with the password (the join machine does) stores it, so the dialog never
--- comes back.
+-- every guildmate joins the layer channel at login. The OLD passworded
+-- channel is left first - that erases the game's stale remembered entries
+-- for it, so its auto-rejoin can never pop the password dialog again -
+-- and the fresh passwordless OlympusLayer2 joins silently behind General.
 On("PLAYER_LOGIN", function()
 	if Ask(IsInGuild) ~= true then return end
-	pcall(LeaveChannelByName, ns.LAYER_CHANNEL)
+	pcall(LeaveChannelByName, ns.OLD_LAYER_CHANNEL)
 	if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
 		C_Timer.After(2, function() if ns.JoinLayerChannel then pcall(ns.JoinLayerChannel) end end)
 	else
