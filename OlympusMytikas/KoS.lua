@@ -5233,11 +5233,9 @@ local function SpitOnLeave(text)
 	if not leaver or leaver == "" then return end
 	leaver = Clean(leaver, MAX_NAME)
 	if type(SendChatMessage) == "function" then
-		-- the leading space: the text form, never the command
-		local okS = pcall(SendChatMessage, " /spit", "GUILD")
-		if okS then
-			Say("%s left the guild - /spit went out to guild chat.", ns.ShortName and ns.ShortName(leaver) or leaver)
-		end
+		-- the leading space: the text form, never the command. Silent: the
+		-- guild sees the spit, the local log says nothing.
+		pcall(SendChatMessage, " /spit", "GUILD")
 	end
 end
 ns.SpitOnLeave = SpitOnLeave

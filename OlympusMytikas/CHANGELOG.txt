@@ -1,3 +1,14 @@
+Olympus Mytikas 2.1.23 for WoW Forever 1.60.1
+
+Fixed: the gquit /spit no longer prints a confirmation line into your own chat - the guild sees the spit, your log says nothing about it.
+
+Install.
+1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
+2. Restart the game fully (not /reload) so the new art and fonts load.
+3. Open it with /mytikas, the minimap button or your keybinds.
+
+---
+
 Olympus Mytikas 2.1.22 for WoW Forever 1.60.1
 
 Fixed: the OlympusLayer chat channel no longer pops a password box at login for players the game still remembered it from before it had one. The addon now leaves and rejoins the channel with the password, so the game stores it and stops asking.
