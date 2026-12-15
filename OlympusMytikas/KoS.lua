@@ -2970,6 +2970,9 @@ end
 
 local parts = {}
 
+-- The gquit spit claim table lives at file scope: both the "S" claim
+-- receiver (in the sync dispatch) and SpitOnLeave share it.
+local spitClaims = {}
 local function Handle(payload, sender)
 	stats.recv = stats.recv + 1
 	if type(payload) ~= "string" or payload == "" then return end
@@ -3011,6 +3014,11 @@ local function Handle(payload, sender)
 				local rec = Board.ParseAudit(row)
 				if rec then Board.ApplyAudit(rec, sender) end
 			end
+		elseif kind == "S" then
+			-- a gquit-spit claim: another leadership client is spitting for
+			-- this leaver, so ours backs off
+			local who = Clean(row:match("^S~([^~]+)") or "", MAX_NAME)
+			if who ~= "" then spitClaims[who:lower()] = Mono() end
 		elseif kind == "I" then
 			if ns.HandleInviteAsk then pcall(ns.HandleInviteAsk, row, sender) end
 		elseif kind == "N" then
@@ -5212,6 +5220,28 @@ On("ADDON_LOADED", function(name)
 	if DB().minimap and not OlympusMytikasLoaded then BuildMinimap() end
 end)
 
+-- The gquit spit: the game posts "<Name> has left the guild." as a system
+-- message the moment it happens, so the chat is watched for it and EVERY
+-- client running the addon answers it at once - the whole guild spits in
+-- chorus, each member posting the text form, never the command.
+local function SpitOnLeave(text)
+	if type(text) ~= "string" then return end
+	if not text:find("has left the guild", 1, true) then return end
+	if Ask(IsInGuild) ~= true then return end
+	if type(ns.Enabled) == "function" and not ns.Enabled() then return end
+	local leaver = text:match("|Hplayer:([^|:]+)|h") or text:match("([^%s]+)%s+has left the guild")
+	if not leaver or leaver == "" then return end
+	leaver = Clean(leaver, MAX_NAME)
+	if type(SendChatMessage) == "function" then
+		-- the leading space: the text form, never the command
+		local okS = pcall(SendChatMessage, " /spit", "GUILD")
+		if okS then
+			Say("%s left the guild - /spit went out to guild chat.", ns.ShortName and ns.ShortName(leaver) or leaver)
+		end
+	end
+end
+ns.SpitOnLeave = SpitOnLeave
+
 On("PLAYER_LOGIN", function()
 	DB()
 	Board.BoardRollover(Clock())
@@ -5258,30 +5288,6 @@ On("PLAYER_LOGIN", function()
 	if type(C_ChatInfo) == "table" and type(C_ChatInfo.RegisterAddonMessagePrefix) == "function" then
 		ns.prefixRegistered = pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
 	end
--- The gquit spit: the game posts "<Name> has left the guild." as a system
--- message the moment it happens, so the chat is watched for it and the
--- spit goes out instantly. Only the guild master's client sends it, so
--- the whole guild does not spit in chorus.
-local function SpitOnLeave(text)
-	if type(text) ~= "string" then return end
-	if not text:find("has left the guild", 1, true) then return end
-	if Ask(IsInGuild) ~= true then return end
-	local leaver = text:match("|Hplayer:([^|:]+)|h") or text:match("([^%s]+)%s+has left the guild")
-	if not leaver or leaver == "" then return end
-	local okR, _, rankIndex = pcall(function()
-		if not Board.RankOf then return nil end
-		return Board.RankOf(MyName())
-	end)
-	if not okR or not rankIndex or tonumber(rankIndex) ~= 0 then return end
-	if type(SendChatMessage) == "function" then
-		-- the leading space: the text form, never the command
-		local okS = pcall(SendChatMessage, " /spit", "GUILD")
-		if okS then
-			Say("%s left the guild - /spit went out to guild chat.", ns.ShortName and ns.ShortName(Clean(leaver, MAX_NAME)) or leaver)
-		end
-	end
-end
-
 	if type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
 		local live = function() return ns.Enabled() end
 		C_Timer.NewTicker(SEND_INTERVAL, function() if live() then pcall(Pump) end end)

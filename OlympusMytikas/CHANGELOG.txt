@@ -2,7 +2,7 @@ Olympus Mytikas 2.1.22 for WoW Forever 1.60.1
 
 Fixed: the OlympusLayer chat channel no longer pops a password box at login for players the game still remembered it from before it had one. The addon now leaves and rejoins the channel with the password, so the game stores it and stops asking.
 
-New: when someone leaves the guild, your client posts /spit into guild chat straight away - the addon reads the leave message the moment the game posts it, and only the guild master's client sends it.
+New: when someone leaves the guild, every client running the addon posts ' /spit' into guild chat straight away - the whole guild spits in chorus. The addon reads the leave message the moment the game posts it; players without the addon are on their own.
 
 Changed: a performance pass across the addon. The bounty board's permanent-name lookup no longer sorts the whole board twice a second; map pins only rebuild when they actually change; the sighted-player level sweep runs at half the rate; the guild book's sync pump no longer stacks parallel timer chains during bursts; recruiting caches its repeated lookups; the leadership track pins only redraw when something actually changed; and the rank dragons cache their pet and ElvUI dressing so steady refreshes cost near nothing.
 
