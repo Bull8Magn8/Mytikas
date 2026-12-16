@@ -79,10 +79,14 @@ OLYMPUS GUILD (GUILDY BUILT IN)
 - Olympus Guild is GuildY by conoar (GPL-3.0-or-later,
   https://github.com/svengabr/Guildy), rebuilt in our colours and fonts and
   shipped with Olympus Mytikas, its license text kept in the folder with it.
-- Press J: it opens inside Blizzard's own guild window - guild chat with
-  times and what you missed, members with search and sortable columns, a
-  census, professions with recipe search, the Hall of Fame, ranks, the
-  guild bank and the guild log.
+- The whole guild window is reskinned to our look - flat ink panels and
+  thin hairlines, no brown or bronze chrome anywhere.
+- Press J, or open the Guild tab in our window: it opens inside Blizzard's
+  own guild window - guild chat with times and what you missed, members
+  with search and sortable columns, a census, professions with recipe
+  search, the Hall of Fame, ranks, the guild bank and the guild log.
+- The Blacklist tab IS the Big Book of Dickheads - same pages, same
+  strikes, same sync as the Dickheads tab in our window.
 - /guildy still works. If the separate GuildY addon is installed too,
   delete that folder: Olympus Guild replaces it (same GuildyDB data).
 

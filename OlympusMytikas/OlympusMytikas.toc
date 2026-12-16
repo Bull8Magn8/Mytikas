@@ -120,6 +120,7 @@ Guild\UI\TabEvents.lua
 Guild\UI\BankWidgets.lua
 Guild\UI\BankContents.lua
 Guild\UI\TabCommunities.lua
+Guild\UI\OlyStats.lua
 Guild\UI\Options.lua
 Guild\UI\Shots.lua
 Guild\Core\Init.lua

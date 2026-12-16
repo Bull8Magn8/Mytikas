@@ -9,6 +9,12 @@ look, recoloured to ours. GuildY is GPL-3.0-or-later by conoar -
 https://github.com/svengabr/Guildy - and is bundled rebuilt for the guild, with its license
 and readme kept in the folder.
 
+New: the guild window is fully reskinned to our look - flat ink panels and thin hairlines,
+no brown or bronze chrome anywhere.
+
+New: the guild window's Blacklist tab is now the Big Book of Dickheads - same pages, same
+strikes, same sync as the tab in our window.
+
 Install.
 1. Extract the zip into your AddOns folder - it replaces the old Olympus Mytikas folder.
 2. Restart the game fully (not /reload) so the new art and fonts load.
