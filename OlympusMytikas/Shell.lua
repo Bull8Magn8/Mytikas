@@ -804,6 +804,18 @@ local function RecordSweepReply(sender, v)
 	for key in pairs(SweepKeys(sender)) do sweepSeen[key] = v end
 end
 
+-- Exported for the Guild window (Guild\Core and Guild\UI): the version a member was last
+-- seen running, from this client's OMVER sweep. nil when we have heard nothing from them.
+OM.MemberVersionOf = function(name)
+	local full = type(name) == "string" and name ~= "" and SweepKey(name) or nil
+	if not full then return nil end
+	local v = sweepSeen[full] or memberVersion[full]
+	if v then return v end
+	local first = full:match("^(%S+)")
+	if first then return sweepSeen[first] or memberVersion[first] end
+	return nil
+end
+
 local function RequestRoster()
 	if type(C_GuildInfo) == "table" and type(C_GuildInfo.GuildRoster) == "function" then
 		pcall(C_GuildInfo.GuildRoster)
