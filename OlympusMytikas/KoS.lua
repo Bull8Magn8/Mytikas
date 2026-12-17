@@ -4391,7 +4391,7 @@ local function ShowWelcome(force)
 	warn:SetWordWrap(true)
 
 	local card = OM.Card(f, 24, -130, -24, -(130 + 380))
-	local body = OM.Label(card, 11, "", ink and ink[1] or 0.078, 0.082, 0.09)
+	local body = OM.Label(card, 11, "", OM.INK[1], OM.INK[2], OM.INK[3])
 	body:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -12)
 	body:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -16, 12)
 	body:SetJustifyH("LEFT")
@@ -5258,7 +5258,8 @@ local handlers = {}
 local function On(event, fn)
 	handlers[event] = handlers[event] or {}
 	table.insert(handlers[event], fn)
-	pcall(frame.RegisterEvent, frame, event)
+	local ok = pcall(frame.RegisterEvent, frame, event)
+	if event == "PARTY_KILL" then ns.partyKill = ok end
 end
 
 frame:SetScript("OnEvent", function(self, event, ...)
@@ -5284,21 +5285,9 @@ On("MODIFIER_STATE_CHANGED", function(key, state)
 	ns.shiftPat = ns.KosNow()
 end)
 
+-- Saved variables are ready here. Welcome, prefix and timers belong to PLAYER_LOGIN.
 On("ADDON_LOADED", function(name)
-	if name ~= ADDON then return end
-	Init()
-	if not ns.Enabled() then return end
-	ShowWelcome()
-	ns.partyKill = pcall(frame.RegisterEvent, frame, "PARTY_KILL")
-	ns.prefixRegistered = false
-	if type(C_ChatInfo) == "table" and type(C_ChatInfo.RegisterAddonMessagePrefix) == "function" then
-		local ok, result = pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
-        ns.prefixRegistered = ok and result ~= false
-        if type(C_ChatInfo.IsAddonMessagePrefixRegistered) == "function" then
-            ns.prefixRegistered = Ask(C_ChatInfo.IsAddonMessagePrefixRegistered, PREFIX) == true
-        end
-	end
-	if DB().minimap and not OlympusMytikasLoaded then BuildMinimap() end
+	if name == "OlympusMytikas" then DB() end
 end)
 
 -- The gquit spit: the game posts "<Name> has left the guild." as a system
