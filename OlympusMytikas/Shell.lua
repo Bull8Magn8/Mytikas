@@ -235,7 +235,11 @@ function OM.BuildOlympusView(panel)
 	BuildShell(panel)
 	local function Show()
 		Resize(panel)
-		Render(requested or active or (OlympusMytikasDB and OlympusMytikasDB.lastTab) or "guide")
+		local first = GuildyDB and GuildyDB.firstOlympusGuide
+		Render(requested or (first and "guide") or active or (OlympusMytikasDB and OlympusMytikasDB.lastTab) or "guide")
+		if first and active == "guide" and pages.guide.frame and pages.guide.frame:IsVisible() then
+			GuildyDB.firstOlympusGuide = nil
+		end
 	end
 	return {
 		GamepadEntry = tabButtons.guide,

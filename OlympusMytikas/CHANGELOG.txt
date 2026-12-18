@@ -1,5 +1,6 @@
 Olympus Mytikas 2.2.5 for WoW Forever 1.60.1
 
+- On a fresh install, press J to open Olympus > Start here the first time.
 - Start here now has two guides. Guild window explains the integrated tabs,
   settings and shortcuts. Recruit & KoS covers ads, invites and bounties.
 - The Dickheads guide explains how to start a report by right-clicking
