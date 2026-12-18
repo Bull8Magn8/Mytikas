@@ -1,8 +1,6 @@
 Olympus Mytikas 2.2.6 for WoW Forever 1.60.1
 
-- Buy me a Thunderbrew Lager beside Settings shows how to send the author
-  an optional in-game gold tip. You choose the amount and send it yourself
-  at a mailbox. Clicking the button sends nothing.
+- Added "Buy me a Thunderbrew" beside Settings.
 
 Olympus Mytikas 2.2.5 for WoW Forever 1.60.1
 
